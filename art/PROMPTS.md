@@ -84,3 +84,13 @@ Strict rules: all 8 frames have exactly the same scale; the head stays at the sa
 Frames: 1 contact (right leg forward), 2 down, 3 passing, 4 up, 5 contact (left leg forward), 6 down, 7 passing, 8 up. Arms swing opposite to legs.
 No text, no shadows, no background.
 ```
+
+---
+
+## 8. `cola.png` — банка для фаталити «Колой без сахара»
+
+Приложи `props.png` (реквизит), чтобы стиль совпал.
+
+```
+Same art style as the attached props sheet. A single giant soda can, standing upright, perfect side view, transparent background (PNG). Glossy black aluminium can with silver top and bottom rims and a pull tab, a bold red horizontal band in the middle with big white Cyrillic text "КОЛА" and small white text "БЕЗ САХАРА" under it. Slightly dented and cartoonishly heavy-looking, a few drops of condensation. No real brand logos, no other text, no shadow, can fills the frame.
+```
