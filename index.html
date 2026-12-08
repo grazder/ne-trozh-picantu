@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Не трожь Пиканту</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&display=swap" rel="stylesheet">
 <style>
   html,body{margin:0;height:100%;background:#0b1020;overflow:hidden}
   canvas{display:block;margin:0 auto;cursor:none;touch-action:none}
@@ -26,7 +28,7 @@ addEventListener('resize', fit); fit();
 
 const R = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[Math.random() * a.length | 0];
-const FONT = '"Arial Black","Helvetica Neue",system-ui,sans-serif';
+const FONT = '"Russo One","Arial Black","Helvetica Neue",system-ui,sans-serif';
 const HAND = '"Comic Sans MS","Chalkboard SE",cursive';
 
 // ---------- машина ----------
@@ -91,6 +93,12 @@ function drawCar() {
   x.fillStyle = gl; x.fill();
   // фактура снега
   for (const p of grain) { x.fillStyle = p.l ? 'rgba(255,240,215,.55)' : 'rgba(90,75,60,.25)'; x.fillRect(p.x, p.y, p.r, p.r); }
+  const rim = x.createLinearGradient(230, 0, 420, 0);
+  rim.addColorStop(0, 'rgba(255,180,100,0)'); rim.addColorStop(1, 'rgba(255,180,100,.22)');
+  x.fillStyle = rim; x.fillRect(230, -180, 190, 160);
+  const ao = x.createLinearGradient(0, -60, 0, -22);
+  ao.addColorStop(0, 'rgba(40,25,15,0)'); ao.addColorStop(1, 'rgba(40,25,15,.35)');
+  x.fillStyle = ao; x.fillRect(0, -60, 420, 40);
   // стойки, швы, ручки — еле видны сквозь снег
   x.strokeStyle = 'rgba(60,50,45,.45)'; x.lineWidth = 3;
   x.strokeStyle = '#b39878'; x.lineWidth = 8;
@@ -136,6 +144,11 @@ function drawCar() {
   x.fillStyle = '#f6e2c0';
   x.beginPath(); x.moveTo(22, -156); x.quadraticCurveTo(120, -186, 236, -164); x.lineTo(226, -162); x.quadraticCurveTo(120, -171, 26, -151); x.fill();
   x.beginPath(); x.moveTo(298, -120); x.quadraticCurveTo(355, -122, 400, -101); x.lineTo(396, -98); x.quadraticCurveTo(355, -109, 300, -115); x.fill();
+  const now = performance.now() / 1000; // блёстки на снегу
+  for (let k = 0; k < 9; k++) {
+    const a = Math.max(0, Math.sin(now * 2.3 + k * 2.1)) ** 6;
+    if (a > .05) { const sx = 40 + k * 40, sy = -168 - Math.sin(k * 1.7) * 6 + (k > 6 ? 60 : 0); x.fillStyle = `rgba(255,255,255,${a})`; x.fillRect(sx - 3, sy, 7, 1.2); x.fillRect(sx, sy - 3, 1.2, 7); }
+  }
   x.restore();
 }
 function hitsCar(mx, my) {
@@ -146,56 +159,113 @@ function hitsCar(mx, my) {
 
 // ---------- фон ----------
 const bg = document.createElement('canvas'); bg.width = W; bg.height = H;
+const vig = document.createElement('canvas'); vig.width = W; vig.height = H;
 (function () {
   const b = bg.getContext('2d');
-  const sky = b.createLinearGradient(0, 0, 0, 440);
-  sky.addColorStop(0, '#141b33'); sky.addColorStop(1, '#3d4b73');
-  b.fillStyle = sky; b.fillRect(0, 0, W, 440);
-  // панельки
-  let bx = -40;
-  while (bx < W) {
-    const bw = R(220, 340), bh = R(200, 300), top = 440 - bh;
-    b.fillStyle = pick(['#2a3250', '#2e3654', '#262d48']); b.fillRect(bx, top, bw, bh);
-    b.fillStyle = 'rgba(255,255,255,.08)'; b.fillRect(bx, top, bw, 4);
-    for (let wy = top + 16; wy < 425; wy += 26) for (let wx = bx + 12; wx < bx + bw - 20; wx += 24) {
-      const r = Math.random();
-      b.fillStyle = r < .28 ? pick(['#f5d27a', '#ffcf8a', '#ffe7a8']) : r < .36 ? '#8fb0e8' : '#1a2034';
-      b.fillRect(wx, wy, 13, 16);
+  // небо с оранжевой засветкой города у горизонта
+  const sky = b.createLinearGradient(0, 0, 0, 450);
+  sky.addColorStop(0, '#070b1c'); sky.addColorStop(.5, '#1b2146'); sky.addColorStop(.82, '#46395a'); sky.addColorStop(1, '#8a5d52');
+  b.fillStyle = sky; b.fillRect(0, 0, W, 450);
+  for (let i = 0; i < 110; i++) { b.fillStyle = `rgba(255,255,255,${R(.15, .8)})`; const r = R(.8, 1.8); b.fillRect(R(0, W), R(0, 230), r, r); }
+  // луна
+  const mg = b.createRadialGradient(250, 62, 10, 250, 62, 110);
+  mg.addColorStop(0, 'rgba(255,238,200,.35)'); mg.addColorStop(1, 'rgba(255,238,200,0)');
+  b.fillStyle = mg; b.fillRect(130, 0, 240, 200);
+  b.fillStyle = '#f3ead6'; b.beginPath(); b.arc(250, 62, 22, 0, 7); b.fill();
+  b.fillStyle = 'rgba(190,178,155,.45)'; b.beginPath(); b.arc(243, 56, 5, 0, 7); b.arc(258, 70, 4, 0, 7); b.arc(246, 74, 2.5, 0, 7); b.fill();
+
+  // панельки: far — дальний слой в дымке, мельче окна
+  function houses(minH, maxH, cols, lit, win, far) {
+    let bx = R(-80, -20);
+    while (bx < W) {
+      const bw = R(200, 340) * (far ? .8 : 1), bh = R(minH, maxH), top = 440 - bh;
+      b.fillStyle = pick(cols); b.fillRect(bx, top, bw, bh);
+      b.fillStyle = 'rgba(255,255,255,.07)'; b.fillRect(bx, top, bw, 3);
+      b.fillStyle = 'rgba(0,0,0,.18)'; b.fillRect(bx + bw - 10, top, 10, bh); // теневая грань
+      if (!far && Math.random() < .7) { // антенны
+        b.strokeStyle = '#11142a'; b.lineWidth = 2;
+        for (let k = 0; k < 3; k++) { const ax = bx + R(20, bw - 20); b.beginPath(); b.moveTo(ax, top); b.lineTo(ax, top - R(12, 26)); b.moveTo(ax - 7, top - 14); b.lineTo(ax + 7, top - 14); b.stroke(); }
+      }
+      const ww = win * 13, wh = win * 16, sx = win * 24, sy = win * 26;
+      let row = 0;
+      for (let wy = top + 14 * win; wy < 428 - wh; wy += sy, row++) {
+        for (let wx = bx + 12 * win; wx < bx + bw - ww - 8; wx += sx) {
+          const r = Math.random();
+          if (r < lit) {
+            const c = Math.random() < .12 ? '#8fb3f0' : pick(['#f5c96a', '#ffcf8a', '#ffe3a0', '#f0b060']);
+            b.shadowColor = c; b.shadowBlur = far ? 4 : 10;
+            b.fillStyle = c; b.fillRect(wx, wy, ww, wh);
+            b.shadowBlur = 0;
+            if (Math.random() < .4) { b.fillStyle = 'rgba(120,40,30,.35)'; b.fillRect(wx, wy, ww * .45, wh); } // шторы
+          } else { b.fillStyle = far ? '#1c2140' : '#141830'; b.fillRect(wx, wy, ww, wh); }
+        }
+        if (!far && row % 2) { b.fillStyle = 'rgba(0,0,0,.25)'; b.fillRect(bx + 8, wy + wh + 2, bw - 16, 3); } // карнизы балконов
+      }
+      bx += bw + R(6, 40);
     }
-    bx += bw + R(10, 50);
   }
+  houses(240, 320, ['#262b4e', '#2a2f54'], .22, .7, true);
+  const hz = b.createLinearGradient(0, 120, 0, 440);
+  hz.addColorStop(0, 'rgba(140,100,115,0)'); hz.addColorStop(1, 'rgba(160,110,100,.55)');
+  b.fillStyle = hz; b.fillRect(0, 120, W, 320);
+  houses(160, 250, ['#1a1f3d', '#1e2342', '#181c38'], .3, 1, false);
+  const hz2 = b.createLinearGradient(0, 360, 0, 445);
+  hz2.addColorStop(0, 'rgba(150,105,95,0)'); hz2.addColorStop(1, 'rgba(150,105,95,.35)');
+  b.fillStyle = hz2; b.fillRect(0, 360, W, 85);
+
   // голые деревья
-  b.strokeStyle = '#141826'; b.lineCap = 'round';
+  b.strokeStyle = '#120f1c'; b.lineCap = 'round';
   function tree(tx, ty, len, ang, w) {
-    if (len < 6) return;
+    if (len < 5) return;
     const ex = tx + Math.cos(ang) * len, ey = ty + Math.sin(ang) * len;
     b.lineWidth = w; b.beginPath(); b.moveTo(tx, ty); b.lineTo(ex, ey); b.stroke();
-    tree(ex, ey, len * .72, ang - R(.2, .5), w * .7); tree(ex, ey, len * .72, ang + R(.2, .5), w * .7);
+    tree(ex, ey, len * .72, ang - R(.2, .55), w * .68); tree(ex, ey, len * .72, ang + R(.2, .55), w * .68);
   }
-  for (const tx of [120, 300, 980, 1190]) tree(tx, 450, R(55, 75), -Math.PI / 2, 7);
+  for (const tx of [40, 330, 950, 1230]) tree(tx, 452, R(60, 80), -Math.PI / 2, 8);
+
   // снег
   const gr = b.createLinearGradient(0, 430, 0, H);
-  gr.addColorStop(0, '#9c8470'); gr.addColorStop(.3, '#c9a986'); gr.addColorStop(1, '#ead0a8');
+  gr.addColorStop(0, '#6e5a54'); gr.addColorStop(.22, '#a68a72'); gr.addColorStop(1, '#d6b994');
   b.fillStyle = gr; b.fillRect(0, 430, W, H);
-  b.fillStyle = '#b89a7c';
-  for (let i = 0; i < 14; i++) { b.beginPath(); b.ellipse(i * 100 + R(-20, 20), 440, R(60, 110), R(14, 26), 0, Math.PI, 0); b.fill(); }
-  // утоптанная парковка
-  b.fillStyle = 'rgba(120,92,68,.22)'; b.fillRect(0, 500, W, 110);
-  b.strokeStyle = 'rgba(105,80,60,.3)'; b.lineWidth = 10;
+  for (let i = 0; i < 14; i++) {
+    const dx = i * 100 + R(-20, 20), rx = R(60, 110), ry = R(14, 26);
+    b.fillStyle = '#8e7462'; b.beginPath(); b.ellipse(dx, 442, rx, ry, 0, Math.PI, 0); b.fill();
+    b.fillStyle = 'rgba(255,220,180,.18)'; b.beginPath(); b.ellipse(dx + rx * .15, 442 - ry * .55, rx * .6, ry * .3, 0, 0, 7); b.fill();
+  }
+  // утоптанная парковка и колеи
+  b.fillStyle = 'rgba(100,75,58,.2)'; b.fillRect(0, 500, W, 110);
+  b.strokeStyle = 'rgba(90,66,50,.3)'; b.lineWidth = 10;
   for (const ty of [530, 575]) { b.beginPath(); b.moveTo(0, ty); b.bezierCurveTo(400, ty + 10, 800, ty - 10, W, ty + 4); b.stroke(); }
-  // следы
-  b.fillStyle = 'rgba(110,82,60,.22)';
+  b.fillStyle = 'rgba(95,70,52,.22)';
   for (let i = 0; i < 260; i++) { const fx = R(0, W), fy = R(470, H); b.beginPath(); b.ellipse(fx, fy, 5, 2.5, R(-.4, .4), 0, 7); b.fill(); b.beginPath(); b.ellipse(fx + 10, fy + 4, 5, 2.5, R(-.4, .4), 0, 7); b.fill(); }
-  // фонарь
-  const lx = 1100;
-  b.fillStyle = '#1b1f2b'; b.fillRect(lx - 4, 230, 8, 240);
-  b.fillRect(lx - 4, 230, 50, 6);
-  const lg = b.createRadialGradient(lx + 44, 240, 4, lx + 44, 240, 260);
-  lg.addColorStop(0, 'rgba(255,175,90,.6)'); lg.addColorStop(1, 'rgba(255,175,90,0)');
-  b.fillStyle = lg; b.fillRect(lx - 260, 0, 560, 520);
-  b.fillStyle = '#ffe2a3'; b.fillRect(lx + 34, 236, 22, 6);
+
+  // фонари: столб, конус света, пятно на снегу
+  function lamp(lx, top, flip) {
+    const hx = lx + 44 * flip;
+    b.save(); b.translate(hx, 640); b.scale(1.7, .42);
+    const pool = b.createRadialGradient(0, 0, 10, 0, 0, 240);
+    pool.addColorStop(0, 'rgba(255,190,105,.55)'); pool.addColorStop(1, 'rgba(255,190,105,0)');
+    b.fillStyle = pool; b.fillRect(-260, -260, 520, 520); b.restore();
+    const cone = b.createLinearGradient(0, top, 0, 640);
+    cone.addColorStop(0, 'rgba(255,200,120,.22)'); cone.addColorStop(1, 'rgba(255,200,120,0)');
+    b.fillStyle = cone; b.beginPath(); b.moveTo(hx - 12, top + 6); b.lineTo(hx + 12, top + 6); b.lineTo(hx + 170, 640); b.lineTo(hx - 170, 640); b.fill();
+    b.fillStyle = '#15121c'; b.fillRect(lx - 4, top, 8, 470 - top); b.fillRect(Math.min(lx, hx) - 4, top - 2, 52, 6);
+    const halo = b.createRadialGradient(hx, top + 6, 3, hx, top + 6, 120);
+    halo.addColorStop(0, 'rgba(255,210,140,.75)'); halo.addColorStop(1, 'rgba(255,190,110,0)');
+    b.fillStyle = halo; b.fillRect(hx - 120, top - 114, 240, 240);
+    b.fillStyle = '#fff0c8'; b.fillRect(hx - 11, top + 3, 22, 6);
+  }
+  lamp(1100, 232, 1); lamp(170, 250, -1);
+  // искры на снегу
+  for (let i = 0; i < 220; i++) { b.fillStyle = `rgba(255,245,225,${R(.2, .7)})`; b.fillRect(R(0, W), R(455, H), 1.3, 1.3); }
+
+  // виньетка
+  const v = vig.getContext('2d');
+  const vg = v.createRadialGradient(W / 2, H * .55, 280, W / 2, H * .55, 820);
+  vg.addColorStop(0, 'rgba(8,6,18,0)'); vg.addColorStop(1, 'rgba(8,6,18,.6)');
+  v.fillStyle = vg; v.fillRect(0, 0, W, H);
 })();
-const flakes = Array.from({ length: 170 }, () => ({ x: R(0, W), y: R(0, H), r: R(1, 3), v: R(25, 70), s: R(0, 6) }));
+const flakes = Array.from({ length: 200 }, () => { const z = Math.random(); return { x: R(0, W), y: R(0, H), z, r: .7 + z * z * 3.2, v: 18 + z * 70, s: R(0, 6) }; });
 
 // ---------- звук ----------
 let ac;
@@ -231,7 +301,7 @@ const WEAPONS = [
   { name: 'РАКЕТНИЦА', cd: 1.1, rocket: true, radius: 170, give: 2 },
 ];
 let men, words, fading, holes, parts, pops, hats, score, best = +localStorage.urodBest || 0, lives, combo, time, wave, spawnT, shake, flash, state = 'menu', overT = 0, banner;
-let cur, ammo, cool, crates, bombs, rockets, crateT, mdown = false, paused = false;
+let rings = [], cur, ammo, cool, crates, bombs, rockets, crateT, mdown = false, paused = false;
 let mx = W / 2, my = H / 2, recoil = 0;
 
 // ---------- фаталити ----------
@@ -535,7 +605,7 @@ function drawFatal() {
 }
 
 function reset() {
-  men = []; words = []; fading = []; holes = []; parts = []; pops = []; hats = []; crates = []; bombs = []; rockets = [];
+  men = []; words = []; fading = []; holes = []; parts = []; pops = []; rings = []; hats = []; crates = []; bombs = []; rockets = [];
   score = 0; lives = 3; combo = 0; time = 0; wave = 1; spawnT = 1; shake = 0; flash = 0; banner = { t: 2, text: 'ВОЛНА 1' };
   cur = 0; ammo = [Infinity, 0, 0, 0, 0]; cool = 0; crateT = 6; paused = false; fatal = null; fury = 0;
 }
@@ -582,6 +652,7 @@ function hitMan(m, h, X, Y, base = 1) {
   }
   m.hp -= h === 'head' ? Math.max(2, base) : base;
   puff(X, Y, '#fff', 8);
+  rings.push({ x: X, y: Y, r: 6, grow: 34, life: .28, max: .28, col: '#fff' });
   if (m.hp > 0) { m.hurt = .3; m.x -= 14 * m.dir; m.say = pick(SAY_HIT); m.sayT = 1.2; tone(300, .12, 'square', .6, .08); pop(X, Y - 20, 'ещё!', '#ffd34d'); return; }
   let pts = m.pts + (h === 'head' ? 50 : 0);
   let label = h === 'head' ? 'В ШАПКУ!' : '';
@@ -591,6 +662,7 @@ function hitMan(m, h, X, Y, base = 1) {
   score += pts * mult;
   m.state = 'dead'; m.t = 0; m.say = Math.random() < .5 ? pick(SAY_HIT) : ''; m.sayT = 1.2;
   tone(140, .25, 'sine', .3, .25);
+  if (Math.random() < .35) pop(X + R(-40, 40), Y - 80, pick(['БАМ!', 'ХРЯСЬ!', 'БДЫЩ!', 'ПАФ!', 'ШМЯК!']), '#ff6a3d', 1.25);
   pop(X, Y - 20, `+${pts * mult}${mult > 1 ? ' ×' + mult : ''}`, '#fff');
   if (label) pop(X, Y - 48, label, '#ffd34d');
 }
@@ -654,7 +726,8 @@ function fire(X, Y) {
     rockets.push({ sx: W / 2, sy: H + 20, tx: X, ty: Y, t: 0, dur: .4 });
     bang(.4, 700, .5); tone(200, .4, 'sawtooth', 3, .06); return;
   }
-  bang(...wpn.snd); flash = .05;
+  bang(...wpn.snd);
+  rings.push({ x: X, y: Y, r: 3, grow: 16, life: .12, max: .12, col: '#ffd34d' });
   if (wpn.spread) { X += R(-wpn.spread, wpn.spread); Y += R(-wpn.spread, wpn.spread); }
   if (shootCrate(X, Y)) return;
   if (wpn.radius) { // обрез: всё в круге
@@ -726,6 +799,10 @@ function update(dt) {
 
   for (const m of men) {
     m.t += dt; m.hurt = Math.max(0, m.hurt - dt); m.sayT -= dt;
+    if (m.state !== 'dead' && (m.breath = (m.breath ?? R(0, 1)) - dt) < 0) {
+      const s = sc(m); m.breath = R(.7, 1.3);
+      for (let k = 0; k < 3; k++) parts.push({ x: m.x + 20 * s * m.dir, y: m.y - 104 * s, vx: m.dir * R(15, 45), vy: R(-25, -5), life: R(.6, 1), col: 'rgba(255,250,245,.3)', r: R(3, 6) * s, g: -15 });
+    }
     if (m.state === 'run' || m.state === 'flee') {
       const v = m.speed * (m.state === 'flee' ? 1.4 : 1) * (m.hurt ? .3 : 1);
       if (m.state === 'flee') { m.x += m.dir * v * dt; if (m.x < -100 || m.x > W + 100) m.gone = true; }
@@ -735,6 +812,7 @@ function update(dt) {
         else { m.x += dx / d * v * dt; m.y += dy / d * v * dt; m.dir = dx > 0 ? 1 : -1; }
       }
       m.phase += dt * v * .09;
+      if (Math.random() < dt * 7) parts.push({ x: m.x, y: m.y, vx: -m.dir * R(20, 90), vy: R(-90, -20), life: .45, col: '#f1dcbc', r: R(1.5, 3) });
     } else if (m.state === 'write') {
       if (!m.hurt) m.prog += dt / letterT;
       if (m.prog >= 4) finishWord(m);
@@ -745,6 +823,8 @@ function update(dt) {
   fading = fading.filter(f => f.a > 0);
   for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += (p.g ?? 500) * dt; p.life -= dt; }
   parts = parts.filter(p => p.life > 0);
+  for (const r of rings) r.life -= dt;
+  rings = rings.filter(r => r.life > 0);
   for (const p of pops) { p.y -= 40 * dt; p.life -= dt; }
   pops = pops.filter(p => p.life > 0);
   for (const h of hats) {
@@ -794,6 +874,9 @@ function drawMan(m) {
   // тело
   x.fillStyle = m.jacket;
   x.beginPath(); x.roundRect(-17 * m.w, -100, 34 * m.w, 58, 11); x.fill();
+  const shd = x.createLinearGradient(-17 * m.w, 0, 17 * m.w, 0);
+  shd.addColorStop(0, 'rgba(0,0,0,.3)'); shd.addColorStop(.55, 'rgba(0,0,0,0)'); shd.addColorStop(1, 'rgba(255,190,120,.2)');
+  x.fillStyle = shd; x.beginPath(); x.roundRect(-17 * m.w, -100, 34 * m.w, 58, 11); x.fill();
   if (m.kind === 'fat') { x.strokeStyle = 'rgba(0,0,0,.2)'; x.lineWidth = 2; for (const yy of [-86, -72, -58]) { x.beginPath(); x.moveTo(-17 * m.w, yy); x.lineTo(17 * m.w, yy); x.stroke(); } }
   if (m.kind === 'fast') { x.fillStyle = '#fff'; for (const o of [-4, 0, 4]) x.fillRect(-14 + o, -98, 2, 54); }
   // передняя рука
@@ -805,6 +888,7 @@ function drawMan(m) {
   x.fillStyle = '#f0c29a'; x.beginPath(); x.arc(hx, hy, 5, 0, 7); x.fill();
   // голова
   x.fillStyle = '#f0c29a'; x.beginPath(); x.arc(4, -112, 14, 0, 7); x.fill();
+  x.fillStyle = 'rgba(120,60,40,.2)'; x.beginPath(); x.arc(4, -112, 14, Math.PI * .5, Math.PI * 1.5); x.fill();
   x.fillStyle = '#e0706a'; x.beginPath(); x.arc(17, -109, 4.5, 0, 7); x.fill(); // красный нос
   x.fillStyle = '#1a1a1a';
   if (m.state === 'dead') { x.font = 'bold 9px sans-serif'; x.fillText('x', 7, -112); }
@@ -813,6 +897,8 @@ function drawMan(m) {
   x.beginPath(); x.moveTo(5, -121); x.lineTo(14, -118); x.stroke(); // бровь
   x.beginPath(); x.moveTo(8, -103); x.lineTo(15, -104); x.stroke(); // рот
   x.fillStyle = 'rgba(60,40,30,.25)'; x.beginPath(); x.arc(9, -103, 6, 0, Math.PI); x.fill(); // щетина
+  m.scarf ??= pick(['#b3262e', '#2d5fa8', '#e0a52a', '#3d7a3a', '#6b3a8a']);
+  x.fillStyle = m.scarf; x.beginPath(); x.roundRect(-9, -101, 28, 7, 3); x.fill(); x.fillRect(-11, -98, 6, m.state === 'run' || m.state === 'flee' ? 10 : 16);
   if (m.hat.on) drawHat(m.hat);
   x.restore();
   if (m.say && m.sayT > 0) bubble(m.x, m.y - 155 * s, m.say);
@@ -839,6 +925,7 @@ function draw() {
   x.save();
   if (shake) x.translate(R(-16, 16) * shake, R(-16, 16) * shake);
   x.drawImage(bg, 0, 0);
+  for (const f of flakes) if (f.z < .45) { x.fillStyle = `rgba(255,245,235,${.25 + f.z})`; x.fillRect(f.x, f.y, f.r, f.r); }
   drawCar();
   for (const h of hats) {
     x.save(); x.globalAlpha = Math.min(1, h.life); x.translate(h.x, h.y); x.rotate(h.rot); x.scale(h.s, h.s); x.translate(-4, 125); drawHat(h); x.restore();
@@ -869,13 +956,20 @@ function draw() {
     x.fillStyle = '#ffb347'; x.beginPath(); x.moveTo(-18, -3); x.lineTo(-30 - R(0, 8), 0); x.lineTo(-18, 3); x.fill();
     x.restore();
   }
-  for (const m of men.filter(m => m.state !== 'fatal').sort((a, b) => a.y - b.y)) drawMan(m);
+  for (const m of men.filter(m => m.state !== 'fatal').sort((a, b) => a.y - b.y)) {
+    const s = sc(m), dead = m.state === 'dead';
+    x.fillStyle = `rgba(45,28,18,${.32 * (dead ? Math.max(0, Math.min(1, 3.5 - m.t)) : 1)})`;
+    x.beginPath(); x.ellipse(m.x - (dead ? 40 * s * m.dir : 0), m.y + 2, (dead ? 55 : 22 * m.w) * s, 6 * s, 0, 0, 7); x.fill();
+    drawMan(m);
+  }
   for (const p of parts) { x.globalAlpha = Math.min(1, p.life * 2); x.fillStyle = p.col; x.beginPath(); x.arc(p.x, p.y, p.r, 0, 7); x.fill(); }
   x.globalAlpha = 1;
   if (fatal) drawFatal();
   x.globalAlpha = 1;
-  x.fillStyle = 'rgba(255,255,255,.85)';
-  for (const f of flakes) { x.beginPath(); x.arc(f.x, f.y, f.r, 0, 7); x.fill(); }
+  for (const r of rings) { const k = 1 - r.life / r.max; x.globalAlpha = r.life / r.max; x.strokeStyle = r.col; x.lineWidth = 3 * (1 - k) + 1; x.beginPath(); x.arc(r.x, r.y, r.r + k * r.grow, 0, 7); x.stroke(); }
+  x.globalAlpha = 1;
+  for (const f of flakes) if (f.z >= .45) { x.fillStyle = `rgba(255,250,240,${.35 + f.z * .5})`; x.beginPath(); x.arc(f.x, f.y, f.r, 0, 7); x.fill(); }
+  x.drawImage(vig, 0, 0, W, H);
   for (const p of pops) { x.globalAlpha = Math.min(1, p.life * 2); txt(p.text, p.x, p.y, 22 * p.big, p.col); }
   x.globalAlpha = 1;
   x.restore();
