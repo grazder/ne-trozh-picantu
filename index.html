@@ -33,7 +33,7 @@ const HAND = '"Comic Sans MS","Chalkboard SE",cursive';
 
 // ---------- спрайты ----------
 const IMG = {};
-const IMG_LIST = ['bg.jpg', 'car', 'crate_para', 'crate', 'saw', 'tapok', 'icicle', 'bomb', 'rocket', 'hat_ush', 'hat_pet',
+const IMG_LIST = ['bg.jpg', 'car', 'crate_para', 'crate', 'saw', 'tapok', 'icicle', 'bomb', 'cola', 'rocket', 'hat_ush', 'hat_pet',
   ...['norm', 'fat', 'fast'].flatMap(k => [`${k}_4`, `${k}_5`, ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => `run_${k}_${i}`)]), 'cat_0', 'cat_1', 'cat_2', 'cat_3'];
 const loadImages = () => Promise.all(IMG_LIST.map(n => new Promise(res => {
   const im = new Image(); im.onload = im.onerror = res;
@@ -328,21 +328,7 @@ function colaCan(F, t) {
   return { x: X, y: down ? gy : y, rot, dir, down, ox: -dir * 62 * s, oy: 0 };
 }
 function drawCan(cx, cy, rot, s) {
-  const w = 62 * s, h = 112 * s;
-  x.save(); x.translate(cx, cy); x.rotate(rot);
-  const g = x.createLinearGradient(-w / 2, 0, w / 2, 0);
-  g.addColorStop(0, '#0d0d0d'); g.addColorStop(.35, '#4a4a4a'); g.addColorStop(.55, '#1c1c1c'); g.addColorStop(1, '#050505');
-  x.fillStyle = g; x.strokeStyle = '#000'; x.lineWidth = 2.5;
-  x.beginPath(); x.roundRect(-w / 2, -h / 2, w, h, 9 * s); x.fill(); x.stroke();
-  x.fillStyle = '#c9ced4'; // крышка и дно
-  x.beginPath(); x.roundRect(-w / 2 + 3 * s, -h / 2 - 5 * s, w - 6 * s, 9 * s, 4 * s); x.fill(); x.stroke();
-  x.beginPath(); x.roundRect(-w / 2 + 3 * s, h / 2 - 4 * s, w - 6 * s, 8 * s, 4 * s); x.fill(); x.stroke();
-  x.fillStyle = '#d8232a'; x.fillRect(-w / 2, -h * .2, w, h * .3); // красная полоса
-  x.textAlign = 'center'; x.fillStyle = '#fff';
-  x.font = `${Math.round(17 * s)}px ${FONT}`; x.fillText('КОЛА', 0, h * .02);
-  x.font = `${Math.round(8 * s)}px ${FONT}`; x.fillText('БЕЗ САХАРА', 0, h * .2); x.fillText('0 ккал', 0, h * .32);
-  x.fillStyle = 'rgba(255,255,255,.25)'; x.fillRect(-w * .22, -h / 2 + 8 * s, 5 * s, h - 16 * s); // блик
-  x.restore();
+  x.save(); x.translate(cx, cy); x.rotate(rot); img(IMG.cola, 0, 0, 64 * s, .5, .5); x.restore();
 }
 function drawStar(cx, cy, r) {
   x.fillStyle = '#fff6a8'; x.beginPath();
