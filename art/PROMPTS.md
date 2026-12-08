@@ -94,3 +94,19 @@ No text, no shadows, no background.
 ```
 Same art style as the attached props sheet. A single giant soda can, standing upright, perfect side view, transparent background (PNG). Glossy black aluminium can with silver top and bottom rims and a pull tab, a bold red horizontal band in the middle with big white Cyrillic text "КОЛА" and small white text "БЕЗ САХАРА" under it. Slightly dented and cartoonishly heavy-looking, a few drops of condensation. No real brand logos, no other text, no shadow, can fills the frame.
 ```
+
+---
+
+## 9. `hotpot.png` и `chopsticks.png` — фаталити «Сварен в хотпоте»
+
+Приложи `props.png`, чтобы стиль совпал. Два отдельных запроса.
+
+**Котёл:**
+```
+Same art style as the attached props sheet. A big Chinese hot pot on a small black portable gas burner with blue flames, side view seen slightly from above so the broth surface is visible as a wide flat ellipse. Wide shiny steel pot with two ring handles on the sides. Yin-yang divided pot: left half is bubbling red spicy chili-oil broth with dried red chilies and Sichuan peppercorns, right half is creamy white bone broth with mushrooms and tofu cubes. The broth surface must be a clean ellipse at the top with nothing sticking out above the rim (a character will be placed inside the pot later). Transparent background (PNG), no steam, no text, no shadow, pot fills the frame.
+```
+
+**Палочки:**
+```
+Same art style. A pair of giant wooden chopsticks held together, pointing down diagonally from top-right to bottom-left, tips slightly apart as if about to grab something. Light bamboo color with red lacquered top ends. Transparent background (PNG), no hands, no text, no shadow.
+```
