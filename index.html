@@ -33,7 +33,7 @@ const HAND = '"Comic Sans MS","Chalkboard SE",cursive';
 
 // ---------- спрайты ----------
 const IMG = {};
-const IMG_LIST = ['bg.jpg', 'car', 'crate_para', 'crate', 'tapok', 'bomb', 'cola', 'rocket', 'hat_ush', 'hat_pet',
+const IMG_LIST = ['bg.jpg', 'car', 'crate_para', 'crate', 'tapok', 'bomb', 'cola', 'hotpot', 'chopsticks', 'rocket', 'hat_ush', 'hat_pet',
   ...['norm', 'fat', 'fast'].flatMap(k => [`${k}_4`, `${k}_5`, ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => `run_${k}_${i}`)]), 'cat_0', 'cat_1', 'cat_2', 'cat_3'];
 const loadImages = () => Promise.all(IMG_LIST.map(n => new Promise(res => {
   const im = new Image(); im.onload = im.onerror = res;
@@ -233,7 +233,7 @@ function updateFatal(dt) {
       const P = potGeo(F);
       if (once('slide', 0)) tone(220, .35, 'sawtooth', 2.2, .06);
       if (once('jump', .3)) tone(300, .3, 'square', 2.5, .08);
-      if (once('splash', .65)) { bang(.4, 1300, .9); shake = .3; for (let i = 0; i < 34; i++) fxp(P.x + R(-40, 40) * s, P.rim, R(-260, 260), R(-480, -160), .9, pick(['#d8401f', '#ff7a2e', '#f3e7cf', '#b0201a']), R(2, 6), 900); }
+      if (once('splash', .65)) { bang(.4, 1300, .9); shake = .3; for (let i = 0; i < 34; i++) fxp(P.mx + R(-40, 40) * s, P.rim, R(-260, 260), R(-480, -160), .9, pick(['#d8401f', '#ff7a2e', '#f3e7cf', '#b0201a']), R(2, 6), 900); }
       if (t > .65) {
         if (Math.random() < .5) fxp(P.x + R(-.42, .42) * P.w, P.rim + R(-4, 4) * s, R(-10, 10), R(-60, -20), .25, pick(['#ff8a4a', '#fff1d8']), R(2, 5), 0); // пузыри
         if (Math.random() < .35) fxp(P.x + R(-.35, .35) * P.w, P.rim - 10 * s, R(-25, 25), R(-90, -50), 1.4, 'rgba(255,255,255,.35)', R(6, 12), -15); // пар
@@ -259,50 +259,18 @@ function img(im, X, Y, w, ax = .5, ay = 1) { // нарисовать карти�
 }
 function drawTapok(cx, by, s) { img(IMG.tapok, cx, by, 270 * s, .5, .97); }
 // хотпот: котёл «инь-ян» на горелке
+// хотпот (спрайт): котёл на горелке; мужик ныряет в красную половину
 function potGeo(F) {
-  const s = F.s, d = F.x < W / 2 ? 1 : -1, tx = F.x + d * 160 * s, k = ease(F.t / .3);
-  return { x: F.t < .3 ? tx + (1 - k) * d * 900 : tx, w: 200 * s, h: 78 * s, rim: F.y - 24 * s - 78 * s, s, ry: 17 * s, base: F.y - 24 * s };
+  const s = F.s, d = F.x < W / 2 ? 1 : -1, tx = F.x + d * 170 * s, k = ease(F.t / .3);
+  const X = F.t < .3 ? tx + (1 - k) * d * 900 : tx, dw = 250 * s, base = F.y + 4;
+  return { x: X, mx: X - 42 * s, w: 190 * s, dw, dh: dw * IMG.hotpot.height / IMG.hotpot.width, base, rim: base - 112 * s, s };
 }
-function drawPotBack(P, t) {
-  const { x: X, w, rim, ry, s, base } = P;
-  x.fillStyle = '#1e1e22'; x.fillRect(X - w * .32, base, w * .64, 24 * P.s); // горелка
-  x.fillStyle = '#3a3a40'; x.fillRect(X - w * .32, base, w * .64, 5 * s);
-  for (let i = -3; i <= 3; i++) { // синее пламя
-    const fh = (8 + Math.sin(t * 30 + i * 2) * 3) * s;
-    x.fillStyle = 'rgba(80,150,255,.85)'; x.beginPath(); x.moveTo(X + i * 14 * s - 4 * s, base); x.lineTo(X + i * 14 * s, base - fh); x.lineTo(X + i * 14 * s + 4 * s, base); x.fill();
-  }
-  x.fillStyle = '#5d646b'; x.beginPath(); x.ellipse(X, rim, w / 2 + 4 * s, ry + 4 * s, 0, 0, 7); x.fill(); // задний край
-  x.save(); x.beginPath(); x.ellipse(X, rim, w / 2, ry, 0, 0, 7); x.clip();
-  x.fillStyle = '#f1e4c8'; x.fillRect(X - w / 2, rim - ry, w, ry * 2); // белый бульон
-  x.fillStyle = '#c8301a'; x.beginPath(); // острый бульон, S-граница
-  x.moveTo(X - w / 2, rim - ry); x.lineTo(X + 6 * s, rim - ry);
-  x.bezierCurveTo(X - 22 * s, rim - ry * .3, X + 22 * s, rim + ry * .3, X - 6 * s, rim + ry); x.lineTo(X - w / 2, rim + ry); x.fill();
-  x.fillStyle = 'rgba(255,150,60,.55)'; for (let i = 0; i < 9; i++) { x.beginPath(); x.ellipse(X - w * (.08 + (i * .37) % .38), rim + ((i * 7) % 5 - 2) * ry * .3, 4 * s, 2 * s, 0, 0, 7); x.fill(); } // масло
-  x.fillStyle = '#8e1a10'; for (let i = 0; i < 5; i++) { x.save(); x.translate(X - w * (.12 + i * .07), rim + (i % 2 ? 4 : -5) * s); x.rotate(i); x.fillRect(-6 * s, -1.5 * s, 12 * s, 3 * s); x.restore(); } // перчики
-  x.fillStyle = '#fffaf0'; for (let i = 0; i < 4; i++) x.fillRect(X + w * (.12 + i * .08), rim + (i % 2 ? 2 : -7) * s, 9 * s, 7 * s); // тофу
-  x.restore();
+function drawPotBack(P) { img(IMG.hotpot, P.x, P.base, P.dw); }
+function drawPotFront(P) { // та же картинка ниже уровня бульона — закрывает погружённую часть
+  x.save(); x.beginPath(); x.rect(0, P.rim, W, H); x.clip(); img(IMG.hotpot, P.x, P.base, P.dw); x.restore();
 }
-function drawPotFront(P) {
-  const { x: X, w, h, rim, ry, s } = P;
-  const g = x.createLinearGradient(X - w / 2, 0, X + w / 2, 0);
-  g.addColorStop(0, '#6c747c'); g.addColorStop(.3, '#e6ebef'); g.addColorStop(.6, '#9aa3ab'); g.addColorStop(1, '#4e555c');
-  x.fillStyle = g; x.strokeStyle = '#2a2d31'; x.lineWidth = 2.5;
-  x.beginPath(); x.moveTo(X - w / 2, rim);
-  x.bezierCurveTo(X - w / 2, rim + h * .8, X - w * .38, rim + h, X - w * .3, rim + h);
-  x.lineTo(X + w * .3, rim + h); x.bezierCurveTo(X + w * .38, rim + h, X + w / 2, rim + h * .8, X + w / 2, rim);
-  x.ellipse(X, rim, w / 2, ry, 0, 0, Math.PI); x.fill(); x.stroke();
-  x.lineWidth = 5 * s; x.strokeStyle = '#7d858d'; // ручки
-  for (const d of [-1, 1]) { x.beginPath(); x.arc(X + d * (w / 2 + 9 * s), rim + 14 * s, 10 * s, 0, 7); x.stroke(); }
-  x.fillStyle = '#c8301a'; x.font = `${Math.round(22 * s)}px ${FONT}`; x.textAlign = 'center'; x.fillText('火锅', X, rim + h * .62);
-}
-function drawChopsticks(tx, ty, s, open) {
-  for (const o of [-1, 1]) {
-    const ox = o * (5 + open * 6) * s;
-    x.strokeStyle = '#d9b77a'; x.lineWidth = 7 * s; x.lineCap = 'round';
-    x.beginPath(); x.moveTo(tx + ox, ty); x.lineTo(tx + ox + 260 * s, ty - 330 * s); x.stroke();
-    x.strokeStyle = '#b3261e'; x.beginPath(); x.moveTo(tx + ox + 200 * s, ty - 254 * s); x.lineTo(tx + ox + 260 * s, ty - 330 * s); x.stroke();
-  }
-  x.lineCap = 'butt';
+function drawChopsticks(tx, ty, s) {
+  x.save(); x.translate(tx, ty); x.rotate(-.3); img(IMG.chopsticks, 0, 0, 380 * s, 0, .96); x.restore();
 }
 // гигантская банка «кола без сахара»: летит, бьёт в голову, падает и фонтанирует
 function colaCan(F, t) {
@@ -352,22 +320,22 @@ function drawFatal() {
       break;
     }
     case 'hotpot': {
-      const P = potGeo(F), side = P.x > F.x ? 1 : -1;
-      drawPotBack(P, t);
+      const P = potGeo(F), side = P.mx > F.x ? 1 : -1;
+      drawPotBack(P);
       const sink = P.rim - 52 * s - (F.y - 145 * s); // голова торчит над бульоном
       if (t < .3) blit(F.spr, 0, SPH);
       else if (t < .65) { // сальто в котёл
         const k = (t - .3) / .35;
-        blit(F.spr, 0, SPH, (P.x - F.x) * k, -Math.sin(k * Math.PI) * 190 * s + sink * k * k, side * k * Math.PI * 2, 1, 1, FOOT - 70 * s);
+        blit(F.spr, 0, SPH, (P.mx - F.x) * k, -Math.sin(k * Math.PI) * 190 * s + sink * k * k, side * k * Math.PI * 2, 1, 1, FOOT - 70 * s);
       } else if (t < 1.55) { // варится и краснеет
         const k = Math.min(1, (t - .65) / .7), dy = sink + Math.sin(t * 9) * 4 * s + (1 - ease((t - .65) / .2)) * 40 * s;
-        blit(F.spr, 0, FOOT - 70 * s, P.x - F.x, dy);
-        x.globalAlpha = fade * k; blit(F.red, 0, FOOT - 70 * s, P.x - F.x, dy); x.globalAlpha = fade;
+        blit(F.spr, 0, FOOT - 70 * s, P.mx - F.x, dy);
+        x.globalAlpha = fade * k; blit(F.red, 0, FOOT - 70 * s, P.mx - F.x, dy); x.globalAlpha = fade;
       }
       const up = t > 1.55 ? Math.pow((t - 1.55) / .8, 2) * 900 : 0, hy = P.rim - 40 * s - up;
-      if (t >= 1.55) blit(F.red, 0, SPH, P.x - F.x, sink - up, Math.sin(t * 7) * .2 * Math.min(1, up / 60), 1, 1, FOOT - 140 * s); // висит на палочках
+      if (t >= 1.55) blit(F.red, 0, SPH, P.mx - F.x, sink - up, Math.sin(t * 7) * .2 * Math.min(1, up / 60), 1, 1, FOOT - 140 * s); // висит на палочках
       drawPotFront(P);
-      if (t > 1.3) drawChopsticks(P.x, t > 1.55 ? hy : -150 + (hy + 150) * ease((t - 1.3) / .25), s, t > 1.55 ? 0 : 1);
+      if (t > 1.3) drawChopsticks(P.mx, t > 1.55 ? hy : -150 + (hy + 150) * ease((t - 1.3) / .25), s);
       break;
     }
     case 'cat': {
