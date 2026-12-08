@@ -260,39 +260,70 @@ function blit(img, y0, y1, dx = 0, dy = 0, rot = 0, sx = 1, sy = 1, pivot = FOOT
   x.restore();
 }
 
-// кошка Нафаня (серая полосатая — поменять цвета тут, если надо как на фото)
-const CAT = { fur: '#8d8a86', dark: '#5b5752', light: '#dcd6cc', eye: '#9be36a' };
+// кошка Нафаня: пушистая серо-коричневая полосатая, белая грудка и подбородок,
+// огромные круглые янтарные глаза, розовый нос
+const CAT = { fur: '#8f8172', dark: '#4f453c', white: '#f4efe6', warm: '#b99a72', eye: '#e9b52c' };
+function tufts(cx, cy, rx, ry, n, col, len) { // пушистый край
+  x.fillStyle = col; x.beginPath();
+  for (let i = 0; i <= n; i++) {
+    const a = i / n * Math.PI * 2, r = i % 2 ? 1 : 1 + len;
+    x.lineTo(cx + Math.cos(a) * rx * r, cy + Math.sin(a) * ry * r);
+  }
+  x.fill();
+}
 function drawCat(cx, cy, s, dir, phase, mouth, belly) {
   x.save(); x.translate(cx, cy); x.scale(s * dir, s);
   const a = phase == null ? 0 : Math.sin(phase) * .7;
   x.lineCap = 'round';
-  x.strokeStyle = CAT.fur; x.lineWidth = 14; // хвост
-  x.beginPath(); x.moveTo(-62, -52); x.quadraticCurveTo(-120, -80, -96, -128 + Math.sin(performance.now() / 150) * 6); x.stroke();
-  x.lineWidth = 13;
+  // хвост — пушистый
+  x.strokeStyle = CAT.fur; x.lineWidth = 22;
+  const tip = -130 + Math.sin(performance.now() / 150) * 6;
+  x.beginPath(); x.moveTo(-62, -52); x.quadraticCurveTo(-122, -80, -98, tip); x.stroke();
+  x.strokeStyle = CAT.dark; x.lineWidth = 5;
+  for (const k of [.35, .6, .85]) { // полоски прямо на кривой хвоста
+    const q = 1 - k, tx = q * q * -62 + 2 * q * k * -122 + k * k * -98, ty = q * q * -52 + 2 * q * k * -80 + k * k * tip;
+    x.beginPath(); x.moveTo(tx - 10, ty - 3); x.lineTo(tx + 10, ty + 3); x.stroke();
+  }
+  // лапы
+  x.lineWidth = 14;
   const leg = (lx, k, col) => { x.strokeStyle = col; x.beginPath(); x.moveTo(lx, -38); x.lineTo(lx + Math.sin(k) * 30, -38 + Math.cos(k) * 38); x.stroke(); };
-  leg(-48, -a, CAT.dark); leg(42, a, CAT.dark); leg(-34, a, CAT.fur); leg(56, -a, CAT.fur);
-  x.fillStyle = CAT.fur; x.beginPath(); x.ellipse(0, -48, 72, 32 * belly, 0, 0, 7); x.fill();
-  x.fillStyle = CAT.light; x.beginPath(); x.ellipse(10, -32, 48, 14 * belly, 0, 0, 7); x.fill();
-  x.strokeStyle = CAT.dark; x.lineWidth = 6;
-  for (const sx of [-42, -17, 8]) { x.beginPath(); x.moveTo(sx, -48 - 30 * belly); x.quadraticCurveTo(sx + 8, -62, sx, -46); x.stroke(); }
+  leg(-48, -a, CAT.dark); leg(42, a, CAT.fur); leg(-34, a, CAT.fur); leg(56, -a, CAT.white);
+  // тело
+  tufts(0, -50, 72, 33 * belly, 40, CAT.fur, .08);
+  x.strokeStyle = CAT.dark; x.lineWidth = 7;
+  for (const sx of [-48, -26, -4]) { x.beginPath(); x.moveTo(sx, -50 - 30 * belly); x.quadraticCurveTo(sx + 9, -62, sx, -44); x.stroke(); }
+  // белая грудка и пузо
+  tufts(46, -50, 30, 30 * belly, 22, CAT.white, .12);
+  x.fillStyle = CAT.white; x.beginPath(); x.ellipse(14, -30, 44, 13 * belly, 0, 0, 7); x.fill();
   // голова
   x.fillStyle = CAT.fur;
-  x.beginPath(); x.moveTo(50, -100); x.lineTo(58, -134); x.lineTo(76, -106); x.fill();
-  x.beginPath(); x.moveTo(80, -106); x.lineTo(98, -132); x.lineTo(102, -96); x.fill();
-  x.beginPath(); x.arc(78, -80, 32, 0, 7); x.fill();
-  x.fillStyle = '#e8a0a8'; x.beginPath(); x.moveTo(57, -106); x.lineTo(60, -124); x.lineTo(69, -107); x.fill();
-  x.strokeStyle = CAT.dark; x.lineWidth = 4;
-  x.beginPath(); x.moveTo(66, -110); x.lineTo(70, -98); x.moveTo(79, -111); x.lineTo(79, -99); x.stroke();
-  x.fillStyle = CAT.eye; x.beginPath(); x.ellipse(90, -88, 8, 9, 0, 0, 7); x.fill();
-  x.fillStyle = '#111'; x.beginPath(); x.ellipse(92, -88, 2.5, 7, 0, 0, 7); x.fill();
-  x.fillStyle = CAT.light; x.beginPath(); x.ellipse(100, -70, 14, 11, 0, 0, 7); x.fill();
-  x.fillStyle = '#e07a8a'; x.beginPath(); x.moveTo(106, -81); x.lineTo(114, -81); x.lineTo(110, -76); x.fill();
+  x.beginPath(); x.moveTo(50, -100); x.lineTo(56, -138); x.lineTo(78, -108); x.fill();
+  x.beginPath(); x.moveTo(82, -108); x.lineTo(102, -136); x.lineTo(106, -96); x.fill();
+  tufts(80, -80, 34, 31, 26, CAT.fur, .07);
+  x.fillStyle = '#d9a4a0'; x.beginPath(); x.moveTo(57, -106); x.lineTo(59, -128); x.lineTo(71, -108); x.fill();
+  x.strokeStyle = CAT.white; x.lineWidth = 1.5; // кисточки в ушах
+  x.beginPath(); x.moveTo(60, -108); x.lineTo(62, -122); x.moveTo(64, -108); x.lineTo(68, -120); x.stroke();
+  // полоски «М» на лбу
+  x.strokeStyle = CAT.dark; x.lineWidth = 3.5;
+  for (const lx of [70, 79, 88]) { x.beginPath(); x.moveTo(lx, -110); x.lineTo(lx + 1, -98); x.stroke(); }
+  x.beginPath(); x.moveTo(56, -84); x.lineTo(66, -80); x.moveTo(56, -76); x.lineTo(65, -74); x.stroke(); // полоски на щеке
+  // тёплые щёки, белая мордочка
+  x.fillStyle = CAT.warm; x.beginPath(); x.ellipse(96, -70, 18, 14, 0, 0, 7); x.fill();
+  x.fillStyle = CAT.white; x.beginPath(); x.ellipse(102, -64, 13, 10, 0, 0, 7); x.fill();
+  // огромный круглый янтарный глаз
+  x.fillStyle = '#1a1410'; x.beginPath(); x.arc(92, -88, 12.5, 0, 7); x.fill();
+  x.fillStyle = CAT.eye; x.beginPath(); x.arc(92, -88, 11, 0, 7); x.fill();
+  x.fillStyle = '#0d0b0a'; x.beginPath(); x.arc(93, -88, 8, 0, 7); x.fill();
+  x.fillStyle = '#fff'; x.beginPath(); x.arc(96, -92, 2.6, 0, 7); x.fill();
+  // розовый нос
+  x.fillStyle = '#d98585'; x.beginPath(); x.moveTo(106, -80); x.quadraticCurveTo(111, -83, 115, -80); x.lineTo(111, -74); x.closePath(); x.fill();
   if (mouth > .05) {
-    x.fillStyle = '#7a1f2a'; x.beginPath(); x.moveTo(92, -68); x.lineTo(114, -72 - 4 * mouth); x.lineTo(112, -64 + 14 * mouth); x.closePath(); x.fill();
-    x.fillStyle = '#fff'; x.fillRect(106, -72 - 4 * mouth, 3, 5);
+    x.fillStyle = '#7a1f2a'; x.beginPath(); x.moveTo(94, -66); x.lineTo(116, -70 - 4 * mouth); x.lineTo(113, -62 + 15 * mouth); x.closePath(); x.fill();
+    x.fillStyle = '#fff'; x.fillRect(108, -70 - 4 * mouth, 3, 5);
   }
-  x.strokeStyle = 'rgba(255,255,255,.85)'; x.lineWidth = 1.5;
-  for (const wy of [-74, -70, -66]) { x.beginPath(); x.moveTo(102, wy); x.lineTo(132, wy + (wy + 70) * 1.5); x.stroke(); }
+  // длинные белые усы
+  x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = 1.3;
+  for (const wy of [-72, -68, -64]) { x.beginPath(); x.moveTo(104, wy); x.quadraticCurveTo(124, wy + (wy + 68) * .8, 142, wy + (wy + 68) * 2.2); x.stroke(); }
   x.restore();
 }
 function meow() { tone(600, .15, 'sine', 1.6, .15); setTimeout(() => tone(950, .4, 'sine', .55, .15), 150); }
