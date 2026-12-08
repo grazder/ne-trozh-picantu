@@ -34,7 +34,7 @@ const HAND = '"Comic Sans MS","Chalkboard SE",cursive';
 // ---------- спрайты ----------
 const IMG = {};
 const IMG_LIST = ['bg.jpg', 'car', 'crate_para', 'crate', 'saw', 'tapok', 'shovel', 'icicle', 'bomb', 'rocket', 'hat_ush', 'hat_pet',
-  ...['norm', 'fat', 'fast'].flatMap(k => [0, 1, 2, 3, 4, 5].map(i => `${k}_${i}`)), 'cat_0', 'cat_1', 'cat_2', 'cat_3'];
+  ...['norm', 'fat', 'fast'].flatMap(k => [`${k}_4`, `${k}_5`, ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => `run_${k}_${i}`)]), 'cat_0', 'cat_1', 'cat_2', 'cat_3'];
 const loadImages = () => Promise.all(IMG_LIST.map(n => new Promise(res => {
   const im = new Image(); im.onload = im.onerror = res;
   im.src = 'assets/' + (n.includes('.') ? n : n + '.png');
@@ -576,7 +576,7 @@ function update(dt) {
         if (d < 4) { m.state = 'write'; m.x = m.tx; m.y = m.ty; }
         else { m.x += dx / d * v * dt; m.y += dy / d * v * dt; m.dir = dx > 0 ? 1 : -1; }
       }
-      m.phase += dt * v * .09;
+      m.phase += dt * v * .18; // 8 кадров на цикл
       if (Math.random() < dt * 7) parts.push({ x: m.x, y: m.y, vx: -m.dir * R(20, 90), vy: R(-90, -20), life: .45, col: '#f1dcbc', r: R(1.5, 3) });
     } else if (m.state === 'write') {
       if (!m.hurt) m.prog += dt / letterT;
@@ -601,20 +601,18 @@ function update(dt) {
 }
 
 // ---------- отрисовка ----------
-const MEN_F = {"norm_0":[255,223,178,143,24,245],"norm_1":[147,231,108,73,20,136],"norm_2":[247,224,180,143,39,245],"norm_3":[142,230,98,66,0,141],"norm_4":[178,237,56,61,0,142],"fat_0":[252,231,160,140,26,249],"fat_1":[175,231,97,81,0,174],"fat_2":[240,229,160,131,24,235],"fat_3":[175,231,96,81,1,174],"fat_4":[195,234,69,81,1,161],"fast_0":[255,232,174,138,51,223],"fast_1":[158,233,116,76,13,155],"fast_2":[246,231,170,129,45,212],"fast_3":[151,232,108,67,6,145],"fast_4":[161,230,50,46,0,108]}; // w, h, голова x, корпус x, корпус от, до
+const MEN_F = {"norm_4":[178,237,56,61,0,142],"fat_4":[195,234,69,81,1,161],"fast_4":[161,230,50,46,0,108],"run_norm_0":[182,232,120,93,16,178],"run_norm_1":[129,232,84,56,1,128],"run_norm_2":[129,232,80,58,1,128],"run_norm_3":[162,232,104,83,8,161],"run_norm_4":[179,232,124,97,24,175],"run_norm_5":[137,232,96,72,23,134],"run_norm_6":[137,232,92,66,9,136],"run_norm_7":[171,232,112,92,16,170],"run_fat_0":[173,232,105,85,5,172],"run_fat_1":[166,232,100,85,15,165],"run_fat_2":[143,232,80,66,0,142],"run_fat_3":[163,232,92,78,2,162],"run_fat_4":[173,232,100,86,11,165],"run_fat_5":[162,232,96,84,15,161],"run_fat_6":[142,232,80,66,0,141],"run_fat_7":[167,232,94,80,1,166],"run_fast_0":[171,232,116,93,22,170],"run_fast_1":[128,232,82,66,18,122],"run_fast_2":[117,232,72,56,14,108],"run_fast_3":[149,232,102,83,19,148],"run_fast_4":[167,232,112,94,30,166],"run_fast_5":[124,232,78,67,29,114],"run_fast_6":[121,232,76,58,7,114],"run_fast_7":[154,232,100,84,17,153]}; // w, h, голова x, корпус x, корпус от, до
 const MEN_K = 142 / 232; // кадр бега в листе ~232px → 142 игровых при s = 1
 function manFrame(m) {
   if (m.state === 'dead') return m.kind + '_5';
   if (m.state === 'write' || m.state === 'pose') return m.kind + '_4';
-  return m.kind + '_' + (Math.floor(m.phase) % 4);
+  return `run_${m.kind}_${Math.floor(m.phase) % 8}`;
 }
 // геометрия текущего кадра в игровых координатах: x от m.x (с учётом dir), y от ног
 function manGeo(m) {
   const n = manFrame(m), f = MEN_F[n], k = MEN_K * sc(m);
   if (!f) return { n, k, ax: IMG[n].width / 2, bob: 0 };
-  const run = m.state === 'run' || m.state === 'flee';
-  // якорь по голове: голова не скачет между кадрами; подпрыгивание на шаге
-  const bob = run ? -(1 - Math.cos(m.phase * Math.PI)) * 3 * sc(m) : 0;
+  const bob = 0; // якорь по голове: голова не скачет между кадрами
   return { n, f, k, ax: f[2], bob, hx: 0, hy: -f[1] * .84 * k + bob, hr: f[1] * .15 * k,
     bx0: (f[4] - f[2]) * k, bx1: (f[5] - f[2]) * k, by0: -f[1] * .7 * k };
 }
@@ -626,7 +624,6 @@ function drawMan(m) {
   if (m.state === 'write') dy = Math.sin(m.t * 18) * 1.5;
   if (m.hurt) x.translate(R(-3, 3), 0);
   x.scale(m.dir, 1);
-  if (m.state === 'run' || m.state === 'flee') x.rotate(.04); // наклон вперёд
   const X0 = -g.ax * g.k;
   x.drawImage(im, X0, -h + dy, w, h);
   if (m.hurt) { x.globalCompositeOperation = 'lighter'; x.globalAlpha = m.hurt; x.drawImage(im, X0, -h + dy, w, h); x.globalCompositeOperation = 'source-over'; }
