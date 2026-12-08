@@ -33,7 +33,7 @@ const HAND = '"Comic Sans MS","Chalkboard SE",cursive';
 
 // ---------- спрайты ----------
 const IMG = {};
-const IMG_LIST = ['bg.jpg', 'car', 'crate_para', 'crate', 'saw', 'tapok', 'icicle', 'bomb', 'cola', 'rocket', 'hat_ush', 'hat_pet',
+const IMG_LIST = ['bg.jpg', 'car', 'crate_para', 'crate', 'tapok', 'bomb', 'cola', 'rocket', 'hat_ush', 'hat_pet',
   ...['norm', 'fat', 'fast'].flatMap(k => [`${k}_4`, `${k}_5`, ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => `run_${k}_${i}`)]), 'cat_0', 'cat_1', 'cat_2', 'cat_3'];
 const loadImages = () => Promise.all(IMG_LIST.map(n => new Promise(res => {
   const im = new Image(); im.onload = im.onerror = res;
@@ -145,8 +145,8 @@ let rings = [], cur, ammo, cool, crates, bombs, rockets, crateT, mdown = false, 
 let mx = W / 2, my = H / 2, recoil = 0;
 
 // ---------- фаталити ----------
-const FATALS = ['saw', 'cola', 'ice', 'tapok', 'hotpot', 'cat'];
-const FNAME = { saw: 'РАСПИЛ!', cola: 'СОСОЙ!', ice: 'ЗАМОРОЗКА', tapok: 'ТАПКОМ!', hotpot: 'СВАРЕН В ХОТПОТЕ!', cat: 'НАФАНЯ!' };
+const FATALS = ['cola', 'tapok', 'hotpot', 'cat'];
+const FNAME = { cola: 'СОСОЙ!', tapok: 'ТАПКОМ!', hotpot: 'СВАРЕН В ХОТПОТЕ!', cat: 'НАФАНЯ!' };
 const FDUR = 1.9, SPW = 200, SPH = 240, FOOT = 225;
 let fatal = null, fury = 0, lastFatal = '';
 const ease = k => k <= 0 ? 0 : k >= 1 ? 1 : 1 - Math.pow(1 - k, 3);
@@ -202,8 +202,7 @@ function startFatal(m) {
   const s = sc(m);
   fatal = {
     m, kind, t: 0, x: m.x, y: m.y, s, fx: [], ev: new Set(),
-    spr: manSprite(m), blue: manSprite(m, 'rgba(120,200,255,.5)'), red: manSprite(m, 'rgba(255,60,20,.5)'),
-    bands: Array.from({ length: 5 }, () => ({ vx: R(-280, 280), vy: R(-420, -140), vr: R(-9, 9) })),
+    spr: manSprite(m), red: manSprite(m, 'rgba(255,60,20,.5)'),
   };
   m.state = 'fatal';
   const mult = Math.min(5, 1 + Math.floor(combo / 5));
@@ -219,13 +218,6 @@ function updateFatal(dt) {
   const F = fatal; F.t += dt;
   const t = F.t, s = F.s;
   switch (F.kind) {
-    case 'saw':
-      if (t > .3 && t < 1.2) {
-        if (Math.random() < .85) fxp(F.x + R(-12, 12), F.y - 60 * s, R(-170, 170), R(-220, -40), .6, pick(['#c8a165', '#e0c08a', '#8a6a3a']), R(1.5, 3.5));
-        if (once('s' + Math.floor(t * 9), 0)) bang(.07, 3500, .25);
-      }
-      if (once('thud', 1.6)) { bang(.3, 400, .8); shake = .25; }
-      break;
     case 'cola': {
       if (once('hit', .45)) { bang(.15, 2500, .9); tone(1400, .35, 'triangle', .5, .14); tone(180, .3, 'square', .5, .1); shake = .45; }
       const c = colaCan(F, t);
@@ -234,10 +226,6 @@ function updateFatal(dt) {
         fxp(c.x + c.ox, c.y + c.oy, Math.sign(c.ox) * R(30, 170), R(-640, -380), 1, pick(['#4a2410', '#7a3e1a', '#a0612c', '#efe0c4', '#fff6e6']), R(3, 7), 800);
       break;
     }
-    case 'ice':
-      if (once('hit', .35)) { tone(1800, .4, 'triangle', .4, .1); shake = .2; for (let i = 0; i < 14; i++) fxp(F.x, F.y - 150 * s, R(-200, 200), R(-200, 0), .6, '#dff3ff', R(2, 4)); }
-      if (once('shatter', 1.1)) { bang(.35, 6000, .7); shake = .35; for (let i = 0; i < 40; i++) fxp(F.x + R(-30, 30) * s, F.y - R(0, 140) * s, R(-350, 350), R(-420, -50), 1, pick(['#e8f7ff', '#a8dcff', '#ffffff']), R(2, 6)); }
-      break;
     case 'tapok':
       if (once('slap', .45)) { bang(.35, 350, 1); tone(90, .4, 'sine', .5, .3); shake = .6; for (let i = 0; i < 26; i++) fxp(F.x + R(-70, 70), F.y, R(-280, 280), R(-240, -40), .8, '#f1dcbc', R(2, 5)); }
       break;
@@ -269,8 +257,6 @@ function img(im, X, Y, w, ax = .5, ay = 1) { // нарисовать карти�
   const h = w * im.height / im.width;
   x.drawImage(im, X - w * ax, Y - h * ay, w, h);
 }
-function drawSaw(cx, cy, s) { img(IMG.saw, cx, cy, 300 * s, .5, .62); }
-function drawIcicle(cx, tip, s) { img(IMG.icicle, cx, tip, 62 * s, .5, 1); }
 function drawTapok(cx, by, s) { img(IMG.tapok, cx, by, 270 * s, .5, .97); }
 // хотпот: котёл «инь-ян» на горелке
 function potGeo(F) {
@@ -341,21 +327,7 @@ function drawFatal() {
   const fade = Math.min(1, Math.max(0, FDUR + .9 - t) / .8);
   x.fillStyle = `rgba(30,0,0,${.5 * Math.min(1, t * 4) * Math.min(1, Math.max(0, FDUR + .3 - t) / .5)})`; x.fillRect(0, 0, W, H);
   x.save(); x.globalAlpha = fade;
-  const waist = FOOT - 60 * s; // строка спрайта на поясе
   switch (F.kind) {
-    case 'saw': {
-      if (t < 1.2) blit(F.spr, 0, SPH, t > .3 ? Math.sin(t * 40) * 2 : 0);
-      else {
-        const k = ease((t - 1.2) / .45);
-        blit(F.spr, waist, SPH, 0, 0, -d * ease((t - 1.5) / .4) * .2);
-        blit(F.spr, 0, waist, -d * 55 * k, 58 * s * k, -d * 1.5 * k, 1, 1, waist);
-      }
-      if (t < 1.6) {
-        const sx = t < .3 ? F.x + (1 - ease(t / .3)) * 600 : F.x + (t < 1.2 ? Math.sin(t * 22) * 30 : ease((t - 1.2) / .4) * 650);
-        drawSaw(sx, F.y - 60 * s, s);
-      }
-      break;
-    }
     case 'cola': {
       const c = colaCan(F, t), out = c.dir, mid = F.y - 70 * s;
       if (t < .45) blit(F.spr, 0, SPH);
@@ -368,22 +340,6 @@ function drawFatal() {
       if (t > .45 && t < .75) { // звёздочки «бдыщ»
         const k = (t - .45) / .3;
         x.globalAlpha = fade * (1 - k); drawStar(F.x, F.y - 120 * s, 40 * s * (.5 + k)); x.globalAlpha = fade;
-      }
-      break;
-    }
-    case 'ice': {
-      if (t < .35) drawIcicle(F.x, -60 + ease(t / .35) * (F.y - 150 * s + 60), s);
-      if (t < 1.1) {
-        blit(t > .35 ? F.blue : F.spr, 0, SPH);
-        if (t > .35) {
-          const k = ease((t - .35) / .2);
-          x.fillStyle = `rgba(190,230,255,${.45 * k})`; x.strokeStyle = `rgba(255,255,255,${.8 * k})`; x.lineWidth = 2;
-          x.beginPath(); x.roundRect(F.x - 40 * s, F.y - 168 * s, 80 * s, 171 * s, 6); x.fill(); x.stroke();
-          x.fillStyle = `rgba(255,255,255,${.5 * k})`; x.fillRect(F.x - 31 * s, F.y - 158 * s, 6 * s, 120 * s);
-        }
-      } else {
-        const k = t - 1.1, h = SPH / 5;
-        F.bands.forEach((b, i) => blit(F.blue, i * h, (i + 1) * h, b.vx * k, b.vy * k + 600 * k * k, b.vr * k, 1, 1, i * h + h / 2));
       }
       break;
     }
