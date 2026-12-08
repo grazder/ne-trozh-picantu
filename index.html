@@ -393,9 +393,10 @@ function spawn() {
 }
 const sc = m => m.sc0 ?? .78 + (m.y - 560) * .0028;
 function hitTest(m, X, Y) {
-  const s = sc(m), hx = m.x + 4 * s * m.dir, hy = m.y - 112 * s;
-  if (Math.hypot(X - hx, Y - hy) < 17 * s || (Math.abs(X - hx) < 16 * s && Y > m.y - 140 * s && Y < hy)) return 'head';
-  if (Math.abs(X - m.x) < 20 * m.w * s && Y > m.y - 100 * s && Y < m.y) return 'body';
+  const g = manGeo(m); if (!g.f) return null;
+  const lx = (X - m.x) * m.dir, ly = Y - m.y; // в системе кадра (лицом вправо)
+  if (Math.hypot(lx - g.hx, ly - g.hy) < g.hr + 4) return 'head';
+  if (lx > g.bx0 && lx < g.bx1 && ly > g.by0 - 4 && ly < 0) return 'body';
   return null;
 }
 function puff(X, Y, col, n = 10, sp = 160) {
@@ -600,24 +601,41 @@ function update(dt) {
 }
 
 // ---------- отрисовка ----------
+const MEN_F = {"norm_0":[255,223,178,143,24,245],"norm_1":[147,231,108,73,20,136],"norm_2":[247,224,180,143,39,245],"norm_3":[142,230,98,66,0,141],"norm_4":[178,237,56,61,0,142],"fat_0":[252,231,160,140,26,249],"fat_1":[175,231,97,81,0,174],"fat_2":[240,229,160,131,24,235],"fat_3":[175,231,96,81,1,174],"fat_4":[195,234,69,81,1,161],"fast_0":[255,232,174,138,51,223],"fast_1":[158,233,116,76,13,155],"fast_2":[246,231,170,129,45,212],"fast_3":[151,232,108,67,6,145],"fast_4":[161,230,50,46,0,108]}; // w, h, голова x, корпус x, корпус от, до
 const MEN_K = 142 / 232; // кадр бега в листе ~232px → 142 игровых при s = 1
 function manFrame(m) {
-  if (m.state === 'dead') return IMG[m.kind + '_5'];
-  if (m.state === 'write' || m.state === 'pose') return IMG[m.kind + '_4'];
-  return IMG[m.kind + '_' + (Math.floor(m.phase) % 4)];
+  if (m.state === 'dead') return m.kind + '_5';
+  if (m.state === 'write' || m.state === 'pose') return m.kind + '_4';
+  return m.kind + '_' + (Math.floor(m.phase) % 4);
+}
+// геометрия текущего кадра в игровых координатах: x от m.x (с учётом dir), y от ног
+function manGeo(m) {
+  const n = manFrame(m), f = MEN_F[n], k = MEN_K * sc(m);
+  if (!f) return { n, k, ax: IMG[n].width / 2, bob: 0 };
+  const run = m.state === 'run' || m.state === 'flee';
+  // якорь по голове: голова не скачет между кадрами; подпрыгивание на шаге
+  const bob = run ? -(1 - Math.cos(m.phase * Math.PI)) * 3 * sc(m) : 0;
+  return { n, f, k, ax: f[2], bob, hx: 0, hy: -f[1] * .84 * k + bob, hr: f[1] * .15 * k,
+    bx0: (f[4] - f[2]) * k, bx1: (f[5] - f[2]) * k, by0: -f[1] * .7 * k };
 }
 function drawMan(m) {
-  const s = sc(m), im = manFrame(m), k = MEN_K * s, w = im.width * k, h = im.height * k;
+  const g = manGeo(m), im = IMG[g.n], w = im.width * g.k, h = im.height * g.k;
   x.save(); x.translate(m.x, m.y);
-  let dy = 0;
-  if (m.state === 'dead') { x.globalAlpha = Math.max(0, Math.min(1, 3.5 - m.t)); dy = -Math.max(0, 1 - m.t / .2) * 30 * s; }
+  let dy = g.bob;
+  if (m.state === 'dead') { x.globalAlpha = Math.max(0, Math.min(1, 3.5 - m.t)); dy = -Math.max(0, 1 - m.t / .2) * 30 * sc(m); }
   if (m.state === 'write') dy = Math.sin(m.t * 18) * 1.5;
   if (m.hurt) x.translate(R(-3, 3), 0);
   x.scale(m.dir, 1);
-  x.drawImage(im, -w / 2, -h + dy, w, h);
-  if (m.hurt) { x.globalCompositeOperation = 'lighter'; x.globalAlpha = m.hurt; x.drawImage(im, -w / 2, -h + dy, w, h); x.globalCompositeOperation = 'source-over'; }
+  if (m.state === 'run' || m.state === 'flee') x.rotate(.04); // наклон вперёд
+  const X0 = -g.ax * g.k;
+  x.drawImage(im, X0, -h + dy, w, h);
+  if (m.hurt) { x.globalCompositeOperation = 'lighter'; x.globalAlpha = m.hurt; x.drawImage(im, X0, -h + dy, w, h); x.globalCompositeOperation = 'source-over'; }
+  if (window.DEBUG_HIT && g.f) {
+    x.strokeStyle = '#0f0'; x.lineWidth = 2; x.beginPath(); x.arc(g.hx, g.hy, g.hr, 0, 7); x.stroke();
+    x.strokeStyle = '#ff0'; x.strokeRect(g.bx0, g.by0, g.bx1 - g.bx0, -g.by0);
+  }
   x.restore();
-  if (m.say && m.sayT > 0) bubble(m.x, m.y - 165 * s, m.say);
+  if (m.say && m.sayT > 0) bubble(m.x, m.y - 165 * sc(m), m.say);
 }
 function bubble(X, Y, t) {
   x.font = `bold 15px ${FONT}`;

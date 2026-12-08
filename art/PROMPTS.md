@@ -71,3 +71,16 @@ Same art style. Transparent background (PNG), two separate items with a big gap:
 ---
 
 Когда положишь файлы в `art/` (можно не все сразу, начни с фона и машины) — напиши, я вырежу фон, нарежу листы и встрою.
+
+---
+
+## 7. Плавный бег: `run_norm.png`, `run_fat.png`, `run_fast.png`
+
+Отдельный чат-запрос на каждого мужика. Приложи `men.png` (старый лист) — чтобы мужик был тот же.
+
+```
+Same character and art style as the attached sprite sheet (the man in row 1 — change to row 2 / row 3 for the other files). Make a smooth 8-frame RUN CYCLE sprite sheet, ONE ROW, transparent background (PNG), facing RIGHT, perfect side view.
+Strict rules: all 8 frames have exactly the same scale; the head stays at the same height (only a small 2-3 px bounce); the body does not move forward between frames (running in place, like a treadmill); frames are evenly spaced on an equal grid with empty gaps; feet on one common baseline.
+Frames: 1 contact (right leg forward), 2 down, 3 passing, 4 up, 5 contact (left leg forward), 6 down, 7 passing, 8 up. Arms swing opposite to legs.
+No text, no shadows, no background.
+```
